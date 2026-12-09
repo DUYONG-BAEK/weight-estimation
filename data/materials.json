@@ -1,0 +1,21 @@
+{
+  "_note": "밀도 단위는 kg/L (= g/cm³). 복합 물체(전자기기, 가방 등)는 '유효 밀도'로 적은 초기값이며 실측으로 보정해야 합니다.",
+  "materials": [
+    { "id": "paper",            "ko": "종이(쌓인 종이·책)",          "en": "paper (stacked sheets, books)",                 "density": [0.7, 1.1] },
+    { "id": "corrugated_board", "ko": "골판지",                      "en": "corrugated cardboard",                          "density": [0.1, 0.2] },
+    { "id": "plastic",          "ko": "일반 플라스틱(PP·PE·ABS·PC)", "en": "common plastic (PP, PE, ABS, PC)",              "density": [0.9, 1.25] },
+    { "id": "ceramic",          "ko": "도자기",                      "en": "ceramic / porcelain",                           "density": [2.0, 2.5] },
+    { "id": "glass",            "ko": "유리",                        "en": "glass",                                         "density": [2.4, 2.6] },
+    { "id": "steel",            "ko": "스테인리스·강철",             "en": "steel / stainless steel",                       "density": [7.75, 8.05] },
+    { "id": "aluminum",         "ko": "알루미늄",                    "en": "aluminum",                                      "density": [2.6, 2.8] },
+    { "id": "wood",             "ko": "원목·합판·MDF",               "en": "wood, plywood or MDF",                          "density": [0.4, 0.8] },
+    { "id": "liquid",           "ko": "물·음료(가득 찬 용기)",       "en": "water or drink (full container)",               "density": [1.0, 1.05] },
+    { "id": "electronics",      "ko": "전자기기 복합체",             "en": "electronics assembly (laptop, monitor, PC)",    "density": [0.8, 1.8] },
+    { "id": "electronics_dense","ko": "고밀도 전자기기",             "en": "dense electronics (smartphone, tablet)",        "density": [1.6, 2.4] },
+    { "id": "metal_plastic",    "ko": "금속+플라스틱 복합",          "en": "metal and plastic mix (stapler, tape dispenser)","density": [2.0, 4.0] },
+    { "id": "fabric_mixed",     "ko": "천·가방(내용물 포함)",        "en": "fabric bag with contents",                      "density": [0.05, 0.3] },
+    { "id": "mixed_contents",   "ko": "상자 속 혼합 내용물",         "en": "mixed packed contents",                         "density": [0.1, 0.6] },
+    { "id": "soil_pot",         "ko": "흙·화분",                     "en": "soil and pot",                                  "density": [1.0, 1.8] },
+    { "id": "foam",             "ko": "스펀지·발포재",               "en": "foam / sponge",                                 "density": [0.02, 0.1] }
+  ]
+}

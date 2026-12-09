@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>무게 추정 MVP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- AR 중에는 이 요소 전체가 dom-overlay로 카메라 화면 위에 표시됩니다. -->
+  <div id="overlay">
+    <header id="status">준비 중…</header>
+
+    <div id="aim" class="hidden"></div>
+    <div id="crosshair" class="hidden"></div>
+
+    <main id="panel">
+      <section id="intro">
+        <h2>사진으로 물체 무게 추정</h2>
+        <ol>
+          <li>물체를 책상이나 바닥 위에 둡니다.</li>
+          <li>물체 옆 바닥면을 십자선으로 비추고 화면을 탭합니다.</li>
+          <li>물체를 사각형 안에 넣고 [스캔 시작]을 누른 뒤, 물체 주위를 천천히 반 바퀴 돕니다.</li>
+        </ol>
+        <button id="start-btn" class="primary" disabled>측정 시작 (Android AR)</button>
+        <button id="photo-start-btn" disabled>사진으로 측정 (아이폰 등)</button>
+      </section>
+
+      <!-- 사진 모드: WebXR이 없는 기기용. 기준물(A4·카드)과 함께 찍은 사진 한 장으로 측정 -->
+      <section id="photo-mode" class="hidden">
+        <div id="photo-capture">
+          <ol>
+            <li>물체 옆, 같은 바닥면 위에 기준물을 평평하게 놓습니다.</li>
+            <li>물체와 기준물이 모두 나오게, 비스듬히 위에서(약 30~50도) 찍습니다.</li>
+          </ol>
+          <label>기준물
+            <select id="ref-type">
+              <option value="a4">A4 용지 (29.7 × 21 cm)</option>
+              <option value="card">신용카드 (8.56 × 5.4 cm)</option>
+            </select>
+          </label>
+          <label class="button primary">사진 찍기·선택
+            <input id="photo-mode-input" type="file" accept="image/*" hidden>
+          </label>
+        </div>
+        <div id="photo-edit" class="hidden">
+          <p id="photo-hint" class="hint"></p>
+          <canvas id="photo-canvas"></canvas>
+          <p id="photo-live"></p>
+          <div class="actions">
+            <button id="photo-back" type="button">이전</button>
+            <button id="photo-next" type="button" class="primary">다음</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="scan-controls" class="hidden">
+        <button id="scan-btn" class="primary hidden">스캔 시작</button>
+        <div id="progress" class="hidden"><div id="progress-bar"></div></div>
+        <button id="cancel-btn">취소</button>
+      </div>
+
+      <section id="photo-step" class="hidden">
+        <p>카메라 이미지를 받지 못했습니다. 물체 사진을 한 장 찍어 주세요.</p>
+        <label class="button primary">사진 찍기
+          <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+      </section>
+
+      <img id="preview" class="hidden" alt="VLM에 보낸 이미지">
+      <section id="result"></section>
+    </main>
+
+    <button id="log-toggle" type="button">로그</button>
+    <pre id="log-panel" class="hidden"></pre>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

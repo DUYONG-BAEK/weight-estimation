@@ -1,0 +1,101 @@
+# weight-mvp 배포: vllm(GPU) · app(웹+API) · tunnel(HTTPS, 선택)
+#   한 대에 모두:   docker compose up -d                    (+ HTTPS: --profile tunnel)
+#   역할별 분리:    GPU 서버  docker compose up -d vllm
+#                  앱 서버   docker compose up -d --no-deps app   (.env의 VLLM_BASE_URL을 GPU 서버로)
+# 설정 값은 .env.example을 .env로 복사해 바꿉니다.
+name: weight-mvp
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+services:
+  vllm:
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
+    command:
+      - --model
+      - ${VLLM_MODEL:-Qwen/Qwen3-VL-8B-Instruct}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --max-model-len
+      - "${VLLM_MAX_MODEL_LEN:-16384}"
+      - --gpu-memory-utilization
+      - "${VLLM_GPU_UTIL:-0.90}"
+      - --limit-mm-per-prompt.image
+      - "1"
+      - --limit-mm-per-prompt.video
+      - "0"
+    environment:
+      - HF_TOKEN
+    volumes:
+      # HF_CACHE_DIR에 호스트 경로를 주면 이미 받아 둔 모델을 재사용, 비우면 도커 볼륨 사용
+      - ${HF_CACHE_DIR:-hf-cache}:/root/.cache/huggingface
+      - vllm-cache:/root/.cache/vllm
+    ipc: host
+    ports:
+      # 기본은 이 머신 안에서만 접근. 앱을 다른 서버에 둘 때는 VLLM_BIND=0.0.0.0
+      - "${VLLM_BIND:-127.0.0.1}:${VLLM_PORT:-8000}:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${VLLM_GPU_ID:-0}"]
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 900s   # 첫 실행은 모델 다운로드·로딩에 시간이 걸림
+    restart: unless-stopped
+    logging: *default-logging
+
+  app:
+    build: .
+    image: weight-mvp-app:latest
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"   # ./logs를 호스트 사용자 권한으로 쓰기 위함
+    environment:
+      VLLM_BASE_URL: ${VLLM_BASE_URL:-http://vllm:8000/v1}
+      VLLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen3-VL-8B-Instruct}
+      VLLM_API_KEY: ${VLLM_API_KEY:-EMPTY}
+      VLLM_TIMEOUT: ${VLLM_TIMEOUT:-60}
+      LOG_DIR: /app/logs
+      DEBUG: ${APP_DEBUG:-}
+    volumes:
+      - ./logs:/app/logs
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      vllm:
+        condition: service_started
+    restart: unless-stopped
+    logging: *default-logging
+
+  # 빠른 HTTPS: 실행할 때마다 임의의 https://….trycloudflare.com 주소가 생김 (계정 불필요)
+  tunnel:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    command: tunnel --url http://app:8080
+    depends_on: [app]
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    logging: *default-logging
+
+  # 고정 도메인 HTTPS: Cloudflare 대시보드에서 만든 터널 토큰 필요 (공개 호스트명은 http://app:8080으로 연결)
+  tunnel-named:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    command: tunnel run
+    environment:
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN:-}
+    depends_on: [app]
+    restart: unless-stopped
+    profiles: ["tunnel-named"]
+    logging: *default-logging
+
+volumes:
+  hf-cache:
+  vllm-cache:
